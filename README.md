@@ -1,34 +1,86 @@
 # SIRS tau fluorescence classifier
 
-A PyTorch CNN classifies pharyngeal fluorescence images from two *C. elegans* strains. BR5486 is the anti-aggregation strain (class 0) and BR6563 is the pro-aggregation strain (class 1). The inputs are GFP or mCherry images, and the output is the probability of class 1. Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using capture times from both channels to group photos that may share a dish. [CNN architecture](docs/architecture.md) · [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
+This PyTorch convolutional neural network (CNN) predicts the *C. elegans* strain from one pharyngeal fluorescence photo. GFP and mCherry use separate models. Each model returns the probability of BR6563 (class 1). BR5486 (class 0) is the anti-aggregation strain. BR6563 is the pro-aggregation strain. [CNN architecture](docs/architecture.md)
 
-## Reproduce the grouped evaluation
+The study tested 440 original photos across eight acquisition sessions. GFP classified 131 of 181 photos correctly. mCherry classified 196 of 259 correctly. Each fold reserved a complete session for evaluation. A session can include several dishes. [Study results](reports/README.md) · [Session assignments](dataset/groups.md)
 
-Install the package and extract the image release in the repository root. The following commands run all folds for each channel.
+## Install the package
+
+Use Git and Python 3.10 or later. Run project commands from the repository root.
+
+1. Clone the repository.
+
+   ```sh
+   git clone https://github.com/antmui1/sirs-tau-cnn.git
+   ```
+
+2. Enter the repository directory.
+
+   ```sh
+   cd sirs-tau-cnn
+   ```
+
+3. Create a Python environment.
+
+   ```sh
+   python -m venv .venv
+   ```
+
+4. Activate the environment. In PowerShell, run `.\.venv\Scripts\Activate.ps1`. In Bash or Zsh, run `source .venv/bin/activate`.
+
+5. Install the package and its dependencies.
+
+   ```sh
+   python -m pip install .
+   ```
+
+6. Check the installed command.
+
+   ```sh
+   sirs-tau --help
+   ```
+
+The package uses CUDA when PyTorch detects a compatible GPU. Use `--device cpu` to select the CPU. The published runs used PyTorch `2.6.0+cu126` with CUDA. [Run settings](reports/grouped/run-receipt.json)
+
+## Reproduce the study
+
+Download the image archive. Extract it in the repository root. The default paths are `data/` for the images and `dataset/folds.csv` for the session assignments. [Archive and extraction instructions](dataset/README.md)
+
+Run each channel separately.
 
 ```sh
-python -m pip install .
 sirs-tau cross-validate --channel gfp --out runs/session-gfp
 sirs-tau cross-validate --channel mcherry --out runs/session-mcherry
 ```
 
-Each fold withholds every original of the selected channel from one acquisition session and trains a fresh CNN on the other groups. Only training originals generate rotated and reflected views. The held-out photos are scored once at the end of 20 fixed epochs. The default batch size is 8, Adam learning rate is 0.001, and seed is 42. The image loader converts each photo to 256 × 256 grayscale and rescales its intensity to [−1, 1]. The CNN then applies lightness attention to each image. The 60 supplied grayscale derivatives and historical train/test copies are excluded.
+Each fold trains a fresh model for 20 epochs. Only training photos contribute augmented views. The model scores each reserved original once after the final epoch. The command writes one prediction per original to `summary/predictions.csv` inside the run directory. [Command inputs and outputs](docs/commands.md) · [Published predictions](reports/grouped/predictions.csv)
 
-The output contains each fold’s training loss, predictions and counts. The `summary/` directory contains all out-of-fold predictions, a confusion matrix, pooled image accuracy and ROC AUC, mean within-group accuracy, and group-level metrics obtained by averaging the class-1 probabilities within each held-out group. A tie at 0.5 predicts class 0. Each group contains one strain, so ROC AUC is defined only after pooling groups of both strains. Repeating the same command resumes completed folds. Supply `--manifest` to use a corrected image-to-dish mapping or `--device cpu` for CPU training.
+## Train a model for new photos
 
-## Fit a model and score new images
-
-Use `train` to fit a deployment checkpoint on all originals supplied for one channel. Reserve separately collected dishes for external evaluation. Repeat a class flag to include another folder.
+A checkpoint contains the trained model weights. Use `train` to create one checkpoint for each channel. Reserve independent dishes if you plan to measure accuracy on new photos.
 
 ```sh
 sirs-tau train --class-0 data/gfp/BR5486/original --class-1 data/gfp/BR6563/original --out runs/gfp-all
-sirs-tau predict --images data/unlabeled --weights runs/gfp-all/final.pth --grad-cam --out results/unlabeled
-sirs-tau evaluate --class-0 external/BR5486 --class-1 external/BR6563 --weights runs/gfp-all/final.pth --out results/external
+sirs-tau train --class-0 data/mcherry/BR5486/original --class-0 data/mcherry/BR5486/new --class-1 data/mcherry/BR6563/original --class-1 data/mcherry/BR6563/new --out runs/mcherry-all
 ```
 
-Prediction CSVs contain the source filename, predicted class and class-1 probability. Optional Grad-CAM overlays show where the predicted class is sensitive to the last convolutional features. The model accepts state dictionaries from the source ShuffleNet-style architecture. Per-image attention can yield different predictions from the original batch-dependent implementation.
+Each command writes `final.pth` in its output directory. Use the checkpoint from the same fluorescence channel as the new photos.
 
-## Tests
+For **unlabeled GFP photos**, replace `data/unlabeled` with your image directory. The following command also writes a Grad-CAM heatmap for each prediction.
+
+```sh
+sirs-tau predict --images data/unlabeled --weights runs/gfp-all/final.pth --grad-cam --out results/gfp-unlabeled
+```
+
+For **labeled GFP photos**, replace the two `external/` paths with directories for the corresponding strains.
+
+```sh
+sirs-tau evaluate --class-0 external/BR5486 --class-1 external/BR6563 --weights runs/gfp-all/final.pth --out results/gfp-external
+```
+
+## Run the tests
+
+Install the test dependencies. Run the tests from the repository root. The tests create their own image fixtures.
 
 ```sh
 python -m pip install -e ".[test]"

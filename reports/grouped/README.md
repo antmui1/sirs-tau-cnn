@@ -1,17 +1,30 @@
-# Leave-one-acquisition-group-out results
+# Leave-one-session-out results
 
-Each of the 440 original photos received one held-out prediction. For each channel, each model trained on all other groups for 20 epochs, starting from fresh weights. The fold manifest groups both channels by capture time before training. [Acquisition times and fold definitions](../../dataset/groups.md)
+Each of the 440 original photos received one prediction from a model that excluded its session during training. GFP classified **131 of 181 photos correctly (72.4%)**. mCherry classified **196 of 259 correctly (75.7%)**.
 
-| Channel | Correct photos | Image ROC AUC | Sensitivity | Specificity | Mean within-group accuracy | Correct groups | Group ROC AUC |
+Each fold used a fresh model. The model trained for 20 epochs on the other sessions from the same fluorescence channel. The manifest assigns sessions by capture time across both channels. [Session assignments](../../dataset/groups.md)
+
+| Channel | Correct photos | Image ROC AUC | Sensitivity | Specificity | Mean within-session accuracy | Correct sessions | Session ROC AUC |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | GFP | 131/181 (72.4%) | 0.761 | 89.0% | 51.9% | 76.5% | 3/5 | 0.833 |
 | mCherry | 196/259 (75.7%) | 0.835 | 71.2% | 80.8% | 70.8% | 6/8 | 0.867 |
 
-Image accuracy gives each photo equal weight. Sensitivity is the fraction of BR6563 photos classified correctly. Specificity is the corresponding fraction for BR5486. Mean within-group accuracy gives each inferred group equal weight. Group predictions average the class-1 probability over the photos in a held-out group and select BR6563 when the mean exceeds 0.5. The ROC AUC values pool out-of-fold predictions across the two strains.
+## Read the metrics
 
-## Results by held-out group
+| Metric | Meaning |
+| --- | --- |
+| Correct photos | Number and percentage of photos with a correct strain prediction. Each photo has equal weight. |
+| Sensitivity | Fraction of BR6563 photos that the model classifies correctly |
+| Specificity | Fraction of BR5486 photos that the model classifies correctly |
+| Mean within-session accuracy | Average of the session accuracies. Each session has equal weight. |
+| Correct sessions | Number of correct strain predictions after averaging the BR6563 probabilities within each session |
+| ROC AUC | Ability of the scores to rank BR6563 above BR5486 across prediction thresholds |
 
-| Channel | Held-out group | True strain | Training originals | Correct photos | Mean BR6563 probability |
+A session prediction selects BR6563 when the mean probability exceeds 0.5. A tie selects BR5486. The image ROC AUC uses one score per reserved photo. The session ROC AUC uses one mean score per reserved session. Both calculations combine predictions from the two strains within one channel.
+
+## Results by session
+
+| Channel | Reserved session | True strain | Training photos | Correct photos | Mean BR6563 probability |
 | --- | --- | --- | ---: | ---: | ---: |
 | GFP | BR5486-20250225-1654 | BR5486 | 120 | 23/61 | 0.585 |
 | GFP | BR5486-20250225-1758 | BR5486 | 161 | 19/20 | 0.044 |
@@ -29,8 +42,10 @@ Image accuracy gives each photo equal weight. Sensitivity is the fraction of BR6
 
 ## Interpretation
 
-The evaluation estimates performance on another acquisition group in this dataset. Physical dish IDs were unavailable. Reused dishes, imaging conditions and date can affect the estimates. For GFP, all BR5486 images were acquired on February 25, while BR6563 images came from three other dates. In mCherry the May 2 session includes both strains.
+These results estimate performance on another acquisition session in this dataset. The images lack physical dish IDs. The same dish might appear in more than one session. Differences in imaging conditions and acquisition dates can affect the estimates.
 
-The 30-minute rule pools both channels on one camera timeline and yields five GFP folds and eight mCherry folds. Every whole-minute threshold from 11 through 70 gives identical assignments. This conservative grouping can hold out multiple physical dishes together.
+All BR5486 GFP photos came from February 25. BR6563 GFP photos came from three other dates. Both strains have mCherry photos from May 2. The strain change on that date creates two sessions.
 
-The receipt records the exact code, manifest digests, device, software version and fixed training settings. [Per-image predictions](predictions.csv) · [Per-group measurements](folds.csv) · [Run receipt](run-receipt.json)
+A 30-minute cutoff across both channels gives five GFP folds and eight mCherry folds. All whole-minute cutoffs from 11 through 70 give the same assignments. One fold can reserve several dishes together. [Per-session measurements](folds.csv) · [Per-image predictions](predictions.csv)
+
+The run receipt records the code and manifest checksums, device, PyTorch version, fixed training settings, and metrics for each channel. [Run receipt](run-receipt.json)

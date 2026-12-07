@@ -1,6 +1,28 @@
 # Fluorescence image dataset
 
-The dataset release contains 500 images from eight source folders. Download the ZIP and extract it in the repository root. It creates the `data/` paths used by the CLI and includes the per-image manifest. [Download the image archive](https://github.com/antmui1/sirs-tau-cnn/releases/download/data-v1/sirs-tau-images-v1.zip) · [Release details](https://github.com/antmui1/sirs-tau-cnn/releases/tag/data-v1)
+The release contains 500 images from eight source folders. The archive contains 440 originals, 60 grayscale derivatives, and a per-image manifest. The manifest lists the source folder, Drive file ID, relative path, dimensions, byte count, and SHA-256 checksum. [Image manifest](manifest.csv) · [GitHub release](https://github.com/antmui1/sirs-tau-cnn/releases/tag/data-v1)
+
+## Download and extract the images
+
+1. Download the ZIP file into the repository root. [Download the image archive](https://github.com/antmui1/sirs-tau-cnn/releases/download/data-v1/sirs-tau-images-v1.zip)
+2. Check the archive size. The release file contains 631,389,853 bytes.
+3. Check the SHA-256 checksum. In PowerShell, run `Get-FileHash -Algorithm SHA256 sirs-tau-images-v1.zip`. Compare the result with the value below. Letter case does not affect the comparison.
+
+   ```text
+   09e41efb0162dca41ff53c0c65981a499f9506b719138114e7ba65878dfb019e
+   ```
+
+4. Extract the archive from the repository root.
+
+   ```sh
+   python -m zipfile -e sirs-tau-images-v1.zip .
+   ```
+
+5. Check that `data/gfp/` and `data/mcherry/` contain the strain directories.
+
+The archive also contains `dataset/manifest.csv`. The repository supplies `dataset/folds.csv` for cross-validation. When the command reads the fold manifest, it checks each selected image against its checksum. [Fold manifest](folds.csv)
+
+## Image directories
 
 | Local directory | Images | Drive source |
 | --- | ---: | --- |
@@ -15,7 +37,7 @@ The dataset release contains 500 images from eight source folders. Download the 
 
 ## Acquisition counts
 
-The original study imaged four BR5486 dishes and five BR6563 dishes, with 20 photos per dish in each channel. That design gives 80 BR5486 and 100 BR6563 photos per channel. The image inventory and the evaluation cohort are as follows.
+The original study used four BR5486 dishes and five BR6563 dishes. Each dish contributed 20 photos per channel by design. The expected totals were 80 BR5486 photos and 100 BR6563 photos per channel. The inventory gives the following counts.
 
 | Channel and acquisition | BR5486, class 0 | BR6563, class 1 | Originals |
 | --- | ---: | ---: | ---: |
@@ -23,10 +45,10 @@ The original study imaged four BR5486 dishes and five BR6563 dishes, with 20 pho
 | mCherry, February | 80 | 100 | 180 |
 | mCherry, May | 40 | 39 | 79 |
 
-The February GFP folder has one more BR5486 original than the design count. All 81 files have distinct checksums and enter the GFP analysis. The mCherry analysis pools 180 February originals with 79 May originals. The 60 grayscale derivatives are archived separately. Training converts each original to grayscale in memory. [Per-file inventory](manifest.csv) · [Session assignments](groups.md)
+The February GFP folder contains one extra BR5486 original. All 81 BR5486 images have distinct checksums. The GFP analysis uses all 81. The mCherry analysis combines 180 February originals and 79 May originals.
+
+Training reads the originals and converts them to grayscale in memory. The archive keeps the 60 grayscale derivatives in separate directories. Release preparation decoded and checked every image. [Session assignments](groups.md)
+
+The four historical training and test folders contain 201 byte-identical copies of released originals. The mapping file identifies each Drive copy and its original path. [Historical folder mapping](historical-folders.csv)
 
 Study design from Anthony Mui, *The Effect of Tau Aggregation on Microtubule Regulation in Muscle Tissue*, Results, p. 1.
-
-Archive size: 631,389,853 bytes. SHA-256: `09e41efb0162dca41ff53c0c65981a499f9506b719138114e7ba65878dfb019e`. Every image file was decoded and verified before archiving. The manifest records its folder of origin, source ID, relative path, dimensions, byte count and SHA-256 digest. [Image manifest](manifest.csv)
-
-The four historical train/test folders contain 201 byte-identical copies of released originals. Their file IDs and canonical paths are recorded alongside the time-based group assignments. [Folder mapping and inferred sample groups](groups.md)

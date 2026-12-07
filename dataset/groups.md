@@ -1,10 +1,20 @@
-# Reconstructing acquisition sessions
+# Acquisition sessions and folds
 
-The filenames give a camera number and local capture time to the minute. The grouping script sorts originals from both channels by capture time and camera number. It starts a session on a strain change, a date change, or a pause of at least 30 minutes. A session can span channel switches and include multiple dishes.
+A session is a group of camera frames from one strain. One session can span channel changes and include several dishes. For each channel, cross-validation reserves one entire session per fold. The filenames contain camera numbers and local capture times to the minute. They omit physical dish IDs.
 
-This cutoff comes from the acquisition times. Across the 433 adjacent same-day, same-strain pairs in the combined timeline, 432 gaps were ten minutes or less. The remaining gap was 70 minutes, on February 25 between 10:07 and 11:17. Every cutoff from 11 through 70 whole minutes produces identical session memberships.
+## Construct the session IDs
 
-On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos. The five-minute pause after the 32nd GFP photo falls below the cutoff, so all 40 GFP photos stay in the same fold. On February 25 the first session contains 20 GFP, 40 mCherry and 41 GFP photos in that order. All three runs share a session ID.
+1. Select photos from the `original` and `new` directories.
+2. Combine photos from both fluorescence channels on one timeline.
+3. Sort the photos by capture time. Use the camera number to resolve equal times.
+4. Start a new session when the strain changes, the date changes, or the pause reaches 30 minutes.
+5. Assign each photo its session ID. The ID contains the strain, the date, and the first camera number in the session.
+
+To regenerate the released assignments, run `python dataset/build_folds.py` from the repository root. This script reads `dataset/manifest.csv` and writes `dataset/folds.csv`. [Grouping code](build_folds.py) · [Per-image assignments](folds.csv)
+
+## Capture times
+
+There were 433 adjacent pairs of photos with the same strain and date. Of those pairs, 432 had a gap of ten minutes or less. The remaining gap was 70 minutes, from 10:07 to 11:17 on February 25. Any whole-minute cutoff from 11 through 70 gives the same sessions.
 
 | Session ID | Date | Capture times | Camera range | GFP | mCherry |
 | --- | --- | --- | --- | ---: | ---: |
@@ -17,15 +27,39 @@ On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos
 | BR6563-20250502-2007 | 2025-05-02 | 09:10–09:13 | 2007–2016 | 0 | 10 |
 | BR6563-20250505-2017 | 2025-05-05 | 08:52–09:10 | 2017–2045 | 0 | 29 |
 
-The February design had nine physical dishes across the two strains. The filenames identify camera frames and times and omit the plate ID. The 40 GFP photos on February 24 are consistent with two dishes of 20. Both stay in the same holdout because their exact boundary is unknown.
+On February 24, 20 mCherry photos preceded 40 GFP photos. A five-minute gap separates GFP photos 32 and 33. The 40 GFP photos could come from two dishes of 20. The time records cannot identify the boundary. The fold therefore reserves all 40 GFP photos together.
 
-There are eight shared acquisition sessions across February and May. Five include GFP (181 originals) and eight include mCherry (259 originals). Each channel model holds out every photo from one session at a time. This is leave-one-session-out validation. Without physical IDs, a dish reused across sessions could still cross a fold boundary.
+On February 25, the first session contains three consecutive sets. It starts with 20 GFP photos, continues with 40 mCherry photos, and ends with 41 GFP photos. All three sets have the same session ID.
 
-Run `python dataset/build_folds.py` to reproduce the manifest. Supply verified physical dish IDs in the `group_id` column to run leave-one-dish-out validation using the same command. [Per-image fold assignments](folds.csv)
+The February design included nine dishes. The combined February and May inventory contains eight sessions. Five sessions contain GFP images (181 originals). Eight contain mCherry images (259 originals). If a dish appeared in more than one session, photos from that dish could appear in both training and evaluation.
 
-## The additional Drive folders
+## Use verified dish IDs
 
-All 201 files in the four folders below have exact SHA-256 matches among the originals in the public image release. The file IDs are different. The alias manifest maps each copy to its released path so the historical layout can be reconstructed. Each original enters cross-validation once. [File mapping](historical-folders.csv) · [Released images](https://github.com/antmui1/sirs-tau-cnn/releases/tag/data-v1)
+The default manifest uses acquisition sessions. To evaluate one physical dish per fold, use a separate CSV with verified dish IDs.
+
+| Column | Value |
+| --- | --- |
+| `channel` | `gfp` or `mcherry` |
+| `label` | `0` for BR5486 or `1` for BR6563 |
+| `group_id` | One shared ID for all photos of a physical dish, including photos from different dates |
+| `path` | Path to the original image relative to the directory specified by `--data` |
+| `sha256` | Lowercase SHA-256 checksum of the original image bytes |
+
+1. Copy `dataset/folds.csv` to `dataset/dishes.csv`.
+2. Replace the session IDs in the copy with verified dish IDs.
+3. Check that each dish has one strain label.
+4. Check that each class has at least two dishes in the selected channel.
+5. Run cross-validation with the new manifest.
+
+   ```sh
+   sirs-tau cross-validate --channel gfp --data data --manifest dataset/dishes.csv --out runs/gfp-dishes
+   ```
+
+The loader checks the selected channel for duplicate paths, duplicate image bytes, and checksum mismatches. Each class needs at least two groups so that every training fold contains both classes.
+
+## Historical Drive folders
+
+Each of the 201 files below has a different Drive file ID from its released original. The checksums match exactly. The mapping records each copy’s original path. Cross-validation uses each original once. [File mapping](historical-folders.csv) · [Released images](https://github.com/antmui1/sirs-tau-cnn/releases/tag/data-v1)
 
 | Folder | Copies |
 | --- | ---: |
