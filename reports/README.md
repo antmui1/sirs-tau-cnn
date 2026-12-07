@@ -1,6 +1,10 @@
-# Historical validation results
+# Study results
 
-## Poster evaluation
+The grouped study evaluates 440 original fluorescence images in 13 channel-specific folds across eight acquisition sessions. [Grouped results and per-image predictions](grouped/README.md)
+
+## Historical image-level validation results
+
+### Poster evaluation
 
 At epoch 10 the GFP model classified **42 of 46 images correctly (91.30%)**. Its validation loss was 0.1507 and its ROC AUC was 1.000. The confusion matrix gives **100% sensitivity** for BR6563 and **80.95% specificity** for BR5486.
 
@@ -13,7 +17,7 @@ The poster’s mCherry table selects epoch 1, with validation loss 2.302, accura
 
 Metrics from Anthony Mui, *The Effect of Tau Aggregation on Microtubule Regulation in Muscle Tissue*, Results, p. 1.
 
-## Notebook training logs
+### Notebook training logs
 
 Training ran for 20 epochs. After each epoch, the training loop evaluated the validation loader and saved the weights whenever validation loss reached a new minimum.
 
@@ -26,7 +30,7 @@ Training ran for 20 epochs. After each epoch, the training loop evaluated the va
 
 Each row in the CSV records one channel and epoch. Accuracy and ROC AUC range from 0 to 1. [Epoch measurements](historical-validation.csv)
 
-## Data loading
+### Data loading
 
 The notebook’s preparation cell reads `NEW mCHERRY FLO BR5486` and `NEW mCHERRY FLO BR6563`. It shuffles each class separately and copies the split into `dataset/train/{0,1}` and `dataset/val/{0,1}`. Its output lists 59 training photos and 20 validation photos from the 79 May mCherry originals. Each training photo produces eight rotated or reflected views. [BR5486 mCherry folder](https://drive.google.com/drive/folders/1LJ2Z3N0bq6FwJX6ywqB9TpTAEVdQ7ycO) · [BR6563 mCherry folder](https://drive.google.com/drive/folders/1-kZSLdzRQSxkvq4KLx43OKShUfRNl2BZ)
 
