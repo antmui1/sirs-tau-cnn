@@ -8,6 +8,7 @@ import torch
 
 from .cross_validation import cross_validate
 from .data import discover, labeled_samples
+from .sessions import write_folds
 from .workflow import plot_histories, read_split, score, train
 
 
@@ -23,6 +24,12 @@ def main():
         description="Train and analyze a grayscale fluorescence classifier."
     )
     sub = parser.add_subparsers(dest="command", required=True)
+    folds = sub.add_parser(
+        "build-folds",
+        help="Generate acquisition-session assignments from an image manifest.",
+    )
+    folds.add_argument("--manifest", type=Path, default=Path("dataset/manifest.csv"))
+    folds.add_argument("--out", type=Path, default=Path("dataset/folds.csv"))
     fit = sub.add_parser(
         "train", help="Fit a deployment checkpoint on all supplied originals."
     )
@@ -75,6 +82,9 @@ def main():
     compare.add_argument("runs", nargs="+", type=Path)
     compare.add_argument("--out", required=True, type=Path, help="New PNG file.")
     args = parser.parse_args()
+    if args.command == "build-folds":
+        write_folds(args.manifest, args.out)
+        return
     if args.command == "compare":
         if args.out.exists():
             parser.error("Choose a new plot filename.")
