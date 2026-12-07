@@ -1,10 +1,10 @@
 # Reconstructing acquisition sessions
 
-The filenames give a camera number and local capture time to the minute. A dish usually contributed about 20 photos, but physical dish IDs were not recorded in the files. To keep a potentially shared dish on one side of a fold, pool both channels into a single camera timeline. Start a session on a strain change, a date change, or a pause of at least 30 minutes. A channel switch alone never starts a new session. A session can include multiple dishes.
+The filenames give a camera number and local capture time to the minute. The grouping script sorts originals from both channels by capture time and camera number. It starts a session on a strain change, a date change, or a pause of at least 30 minutes. A session can span channel switches and include multiple dishes.
 
-This cutoff comes from the acquisition times. Across the 433 adjacent same-day, same-strain pairs in the combined timeline, 432 gaps were ten minutes or less. The remaining gap was 70 minutes, on February 25 between 10:07 and 11:17. Every cutoff from 11 through 70 whole minutes produces identical session memberships. The session assignments do not depend on how often the filters alternated or on model performance.
+This cutoff comes from the acquisition times. Across the 433 adjacent same-day, same-strain pairs in the combined timeline, 432 gaps were ten minutes or less. The remaining gap was 70 minutes, on February 25 between 10:07 and 11:17. Every cutoff from 11 through 70 whole minutes produces identical session memberships.
 
-On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos. The five-minute pause after the 32nd GFP photo gives no reliable boundary for two 20-photo dishes. Keeping all 40 GFP photos in the same holdout also works if the true boundary fell after photo 20. On February 25 the first session contains 20 GFP, 40 mCherry and 41 GFP photos in that order. All three runs share a session ID.
+On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos. The five-minute pause after the 32nd GFP photo falls below the cutoff, so all 40 GFP photos stay in the same fold. On February 25 the first session contains 20 GFP, 40 mCherry and 41 GFP photos in that order. All three runs share a session ID.
 
 | Session ID | Date | Capture times | Camera range | GFP | mCherry |
 | --- | --- | --- | --- | ---: | ---: |

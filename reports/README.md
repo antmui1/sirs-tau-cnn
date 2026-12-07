@@ -1,22 +1,20 @@
 # Historical validation results
 
-The researcher confirmed that the 95% run used **GFP** and the 55.56% run used **mCherry**. The original filenames were `best_model_POSTREGIONAL.pth` and `best_model_mCherry.pth`, respectively. The preceding notebook cell lists 79 May mCherry photos. The exact photos used for either saved checkpoint are unconfirmed.
+Training ran for 20 epochs. After each epoch, the training loop evaluated the validation loader and saved the weights whenever validation loss reached a new minimum.
 
-| Historical run | Epoch with lowest validation loss | Validation loss | Photo accuracy | ROC AUC |
+| Channel | Epoch with lowest validation loss | Validation loss | Photo accuracy | ROC AUC |
 | --- | ---: | ---: | ---: | ---: |
 | GFP | 20 | 0.0762 | 95.00% | 1.000 |
 | mCherry | 1 | 2.3018 | 55.56% | 0.242 |
 
-![Validation loss, accuracy and ROC AUC across the two historical runs](historical-curves.png)
+![GFP and mCherry validation loss, accuracy and ROC AUC by epoch](historical-curves.png)
 
-The table and figure use the validation lines printed during training. The CSV contains all 40 rows at the precision printed by the original runs. Its accuracy values are fractions. [Epoch-by-epoch measurements](historical-validation.csv)
+Each row in the CSV records one channel and epoch. Accuracy and ROC AUC range from 0 to 1. [Epoch measurements](historical-validation.csv)
 
-### Interpretation
+## Data loading
 
-The 135-batch run ended at epoch 20 with loss 5.9503 and ROC AUC 0.322. Its highest ROC AUC was 0.841 at a different epoch from the loss-selected checkpoint. Selecting a model by AUC would answer a different question.
+The notebook’s preparation cell reads `NEW mCHERRY FLO BR5486` and `NEW mCHERRY FLO BR6563`. It shuffles each class separately and copies the split into `dataset/train/{0,1}` and `dataset/val/{0,1}`. Its output lists 59 training photos and 20 validation photos from the 79 May mCherry originals. Each training photo produces eight rotated or reflected views. [BR5486 mCherry folder](https://drive.google.com/drive/folders/1LJ2Z3N0bq6FwJX6ywqB9TpTAEVdQ7ycO) · [BR6563 mCherry folder](https://drive.google.com/drive/folders/1-kZSLdzRQSxkvq4KLx43OKShUfRNl2BZ)
 
-A later GFP plotting cell loads a different CSV from the one written by the 95% run. The historical preparation split individual photos at random, so photos from the same dish could occur in both training and validation. The current study holds out a whole acquisition session. [How the sessions were reconstructed](../dataset/groups.md)
+A separate validation-augmentation cell reads `dataset/val/0` and `dataset/val/1`. Its output filenames match 21 BR5486 and 25 BR6563 originals from the GFP folders. Both training loops read the active data loaders and write aggregate metrics per epoch. [BR5486 GFP folder](https://drive.google.com/drive/folders/1PI7X8rqtg9_2uvMzoxejcm2QFQdw0n_n) · [BR6563 GFP folder](https://drive.google.com/drive/folders/156ByFOLXjG91Tl4QLTlfZHSrj1efHu00)
 
-### Verification of the packaged implementation
-
-The source file stored printed metrics separately from its images and checkpoints. The [image release](../dataset/README.md) records the supplied data. The package was exercised on generated grayscale fixtures through training, checkpoint reloading, validation and Grad-CAM rendering. The architecture accepted all 338 entries of an original-architecture state dictionary, and its logits matched on a nonconstant single-image input using identical weights.
+The packaged `cross-validate` command assigns originals to acquisition sessions before augmentation. Each fold trains on the other sessions and scores each held-out original once. [Session assignments](../dataset/groups.md)
