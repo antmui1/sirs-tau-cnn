@@ -10,6 +10,24 @@ Use `sirs-tau COMMAND --help` to list the options for one command. Replace `COMM
 | `evaluate` | A checkpoint and labeled image directories | `predictions.csv`, `metrics.json`, and `confusion-matrix.png` |
 | `compare` | Two or more directories with compatible validation histories | A PNG with validation curves |
 
+You can also run the same commands with `python -m sirs_tau` in the installed environment.
+
+## Options
+
+| Option | Commands | Meaning |
+| --- | --- | --- |
+| `--channel` | `cross-validate` | Required. Select `gfp` or `mcherry`. |
+| `--manifest`, `--data` | `cross-validate` | Defaults to `dataset/folds.csv` and `data/`, respectively. |
+| `--class-0`, `--class-1` | `train`, `evaluate` | Required. Supply one or more directories for each strain. |
+| `--images` | `predict` | Required. Supply one directory of unlabeled photos. |
+| `--weights` | `evaluate`, `predict` | Required. Supply a checkpoint for the image channel. |
+| `--epochs`, `--seed` | `train`, `cross-validate` | Defaults are 20 epochs and seed 42. Use a positive integer for epochs. |
+| `--batch-size` | All except `compare` | Default is 8. Use a positive integer. |
+| `--device` | All except `compare` | Select `cpu` or `cuda`. Automatic selection uses CUDA when available. |
+| `--grad-cam` | `evaluate`, `predict` | Include an overlay per photo. This option is off by default. |
+| `--split` | `evaluate` | Select validation rows from a historical split CSV. |
+| `--out` | All commands | Required. Supply an output directory or, for `compare`, a PNG filename. |
+
 ## Image directories and settings
 
 For `train`, `evaluate`, and `predict`, place the images directly inside each input directory. The loader reads PNG, JPEG, TIFF, and BMP files. For labeled data, use `--class-0` for BR5486 and `--class-1` for BR6563. Repeat a class option to include another directory for that strain.
@@ -60,3 +78,18 @@ sirs-tau compare historical/GFP historical/mCherry --out results/validation-curv
 ```
 
 The example paths refer to existing validation histories. Current `train` histories contain `epoch` and `train_loss` only. The published historical CSV includes the channel in its `run` column. To plot those records, save each channel’s rows in a separate directory as `history.csv`. [Historical measurements](../reports/historical-validation.csv)
+
+## Run errors
+
+| Condition | Action |
+| --- | --- |
+| An image directory is empty or missing. | Check the directory path and file extensions. Place images directly in the directory. |
+| A selected path or checksum appears twice. | Keep one manifest row per original image. |
+| A checksum differs from the manifest. | Check the image against the released original or the manifest for your own dataset. |
+| A group has two strain labels. | Check the group IDs against the specimen records. |
+| A strain has fewer than two groups in the selected channel. | Check the channel and group assignments. Each fold needs training photos from both strains. |
+| A run’s settings, code hash, or manifest hash changed. | Select a new output directory. To resume the old run, restore its settings and inputs. |
+| CUDA is unavailable. | Select `--device cpu` or use a PyTorch installation that supports the available GPU. |
+| A checkpoint fails to load. | Check the model architecture and the path to the weight dictionary. |
+
+[Input and output handling in the source code](implementation.md)

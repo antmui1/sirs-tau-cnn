@@ -2,7 +2,32 @@
 
 This PyTorch convolutional neural network (CNN) predicts the *C. elegans* strain from one pharyngeal fluorescence photo. GFP and mCherry use separate models. Each model returns the probability of BR6563 (class 1). BR5486 (class 0) is the anti-aggregation strain. BR6563 is the pro-aggregation strain. [CNN architecture](docs/architecture.md)
 
-The study tested 440 original photos across eight acquisition sessions. GFP classified 131 of 181 photos correctly. mCherry classified 196 of 259 correctly. Each fold reserved a complete session for evaluation. A session can include several dishes. [Study results](reports/README.md) · [Session assignments](dataset/groups.md)
+## Project history
+
+Anthony Mui wrote the original tau CNN code in a Jupyter notebook from January through March 2025. In December 2026, Codex converted the notebook into this Git repository and Python package. The package includes command-line training, checkpoint scoring, Grad-CAM heatmaps, and evaluation by acquisition session.
+
+## Results on reserved sessions
+
+Each model trained on other sessions and scored each reserved photo once. The evaluation covers 440 original photos across eight acquisition sessions. Five sessions contain GFP photos. All eight contain mCherry photos.
+
+| Channel | Correct photos | Photo accuracy | ROC AUC | BR6563 sensitivity | BR5486 specificity | Correct sessions |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GFP | 131/181 | 72.4% | 0.761 | 89.0% | 51.9% | 3/5 |
+| mCherry | 196/259 | 75.7% | 0.835 | 71.2% | 80.8% | 6/8 |
+
+Sensitivity measures how often the model identifies BR6563 correctly. Specificity measures how often it identifies BR5486 correctly. For the session result, each model averages the BR6563 probabilities across the reserved session. The filename timestamps identify acquisition sessions. One session can contain several physical dishes. [Fold results and predictions](reports/grouped/README.md) · [Session assignments](dataset/groups.md)
+
+The historical GFP poster result was 42/46 correct (91.30%) at epoch 10. The GFP notebook log reached 95.00% at its minimum validation loss, at epoch 20. These historical results use photo-level validation. [Poster and notebook results](reports/README.md)
+
+## Documentation
+
+| Task | Guide |
+| --- | --- |
+| Download images and check acquisition counts | [Dataset](dataset/README.md) |
+| Rebuild the sessions or supply verified dish IDs | [Session assignments](dataset/groups.md) |
+| Understand the layers, training objective, and Grad-CAM | [CNN architecture](docs/architecture.md) |
+| Select a command or interpret an output file | [Command reference](docs/commands.md) |
+| Trace a photo through the source code | [Implementation and tests](docs/implementation.md) |
 
 ## Install the package
 
