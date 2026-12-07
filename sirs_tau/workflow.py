@@ -15,7 +15,7 @@ from sklearn.metrics import confusion_matrix, roc_auc_score
 from torch.nn import functional as F
 from torch.utils.data import DataLoader
 
-from .data import FluorescenceImages, split_samples
+from .data import FluorescenceImages
 from .model import CNN
 
 
@@ -182,76 +182,59 @@ def plot_histories(histories, output):
     figure.savefig(output, dpi=140)
 
 
-def train(samples, destination, device, *, epochs=20, batch_size=8, seed=42):
-    training, validation = split_samples(samples, seed)
+def fit_fixed(dataset, device, epochs, batch_size, seed):
+    """Fit from freshly initialized weights. Only training views enter this function."""
     torch.manual_seed(seed)
+    model = CNN().to(device)
+    optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+    loader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=True,
+        generator=torch.Generator().manual_seed(seed),
+    )
+    history = []
+    for epoch in range(1, epochs + 1):
+        model.train()
+        total_loss = torch.zeros((), device=device)
+        for images, labels in loader:
+            optimizer.zero_grad(set_to_none=True)
+            loss = F.cross_entropy(model(images.to(device)), labels.to(device))
+            loss.backward()
+            optimizer.step()
+            total_loss += loss.detach() * len(labels)
+        mean_loss = total_loss.item() / len(dataset)
+        if not np.isfinite(mean_loss):
+            raise ValueError(f"Non-finite training loss at epoch {epoch}.")
+        history.append({"epoch": epoch, "train_loss": mean_loss})
+        print(f"Epoch {epoch}/{epochs} | train loss {mean_loss:.4f}", flush=True)
+    return model, history
+
+
+def train(samples, destination, device, *, epochs=20, batch_size=8, seed=42):
     with new_output(destination) as output:
+        model, history = fit_fixed(
+            FluorescenceImages(samples, augment=True), device, epochs, batch_size, seed
+        )
+        torch.save(model.state_dict(), output / "final.pth")
+        write_csv(output / "history.csv", history)
         write_csv(
-            output / "split.csv",
+            output / "training.csv",
             [
                 {
-                    "split": name,
                     "label": s.label,
                     "folder_index": s.folder_index,
                     "filename": s.path.name,
                 }
-                for name, rows in [("train", training), ("validation", validation)]
-                for s in rows
+                for s in samples
             ],
         )
-        model = CNN().to(device)
-        optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
-        loader = DataLoader(
-            FluorescenceImages(training, augment=True),
-            batch_size=batch_size,
-            shuffle=True,
-            generator=torch.Generator().manual_seed(seed),
-        )
-        best_loss = float("inf")
-        history = []
-        for epoch in range(1, epochs + 1):
-            model.train()
-            total_loss = 0.0
-            for images, labels in loader:
-                optimizer.zero_grad()
-                loss = F.cross_entropy(model(images.to(device)), labels.to(device))
-                loss.backward()
-                optimizer.step()
-                total_loss += loss.item() * len(labels)
-            _, stats = measure(model, validation, device, batch_size)
-            if not np.isfinite(stats["loss"]):
-                raise ValueError("Non-finite validation loss.")
-            history.append(
-                {
-                    "epoch": epoch,
-                    "train_loss": total_loss / len(loader.dataset),
-                    "val_loss": stats["loss"],
-                    "val_accuracy": stats["accuracy"],
-                    "val_roc_auc": stats["roc_auc"],
-                }
-            )
-            if stats["loss"] < best_loss:
-                best_epoch, best_loss = epoch, stats["loss"]
-                torch.save(model.state_dict(), output / "best.pth")
-            print(
-                f"Epoch {epoch}/{epochs} | validation loss {stats['loss']:.4f}",
-                flush=True,
-            )
-        write_csv(output / "history.csv", history)
-        plot_histories({"Validation": history}, output / "learning-curves.png")
-        model.load_state_dict(
-            torch.load(output / "best.pth", map_location=device, weights_only=True)
-        )
-        records, stats = measure(model, validation, device, batch_size)
-        save_predictions(output, records, stats)
         config = {
-            "best_epoch": best_epoch,
             "epochs": epochs,
             "batch_size": batch_size,
             "learning_rate": 0.001,
             "seed": seed,
-            "train_originals": len(training),
-            "validation_originals": len(validation),
+            "train_originals": len(samples),
             "train_views_per_image": 8,
             "device": str(device),
             "torch": str(torch.__version__),

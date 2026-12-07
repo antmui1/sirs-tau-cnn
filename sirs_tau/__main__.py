@@ -6,6 +6,7 @@ from pathlib import Path
 
 import torch
 
+from .cross_validation import cross_validate
 from .data import discover, labeled_samples
 from .workflow import plot_histories, read_split, score, train
 
@@ -22,7 +23,17 @@ def main():
         description="Train and analyze a grayscale fluorescence classifier."
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    fit = sub.add_parser("train", help="Split original images and fit the CNN.")
+    fit = sub.add_parser(
+        "train", help="Fit a deployment checkpoint on all supplied originals."
+    )
+    cv = sub.add_parser(
+        "cross-validate", help="Hold out one complete sample group per fold."
+    )
+    cv.add_argument("--manifest", type=Path, default=Path("dataset/folds.csv"))
+    cv.add_argument("--data", type=Path, default=Path("data"))
+    cv.add_argument("--channel", required=True, choices=("gfp", "mcherry"))
+    cv.add_argument("--epochs", type=positive, default=20)
+    cv.add_argument("--seed", type=int, default=42)
     fit.add_argument("--epochs", type=positive, default=20)
     fit.add_argument("--seed", type=int, default=42)
     evaluate = sub.add_parser(
@@ -52,7 +63,7 @@ def main():
             action="store_true",
             help="Write predicted-class overlays and coverage.",
         )
-    for command in (fit, evaluate, predict):
+    for command in (fit, cv, evaluate, predict):
         command.add_argument(
             "--out", required=True, type=Path, help="New run or results directory."
         )
@@ -81,6 +92,18 @@ def main():
     device = torch.device(
         args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     )
+    if args.command == "cross-validate":
+        cross_validate(
+            args.manifest,
+            args.data,
+            args.channel,
+            args.out,
+            device,
+            epochs=args.epochs,
+            batch_size=args.batch_size,
+            seed=args.seed,
+        )
+        return
     if args.command == "predict":
         samples = discover([args.images], None)
     else:

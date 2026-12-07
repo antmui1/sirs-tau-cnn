@@ -1,37 +1,32 @@
 # SIRS tau fluorescence classifier
 
-Classify a grayscale fluorescence image into one of two labeled groups. The PyTorch model uses lightness attention and ShuffleNet-style blocks. It returns the probability of class 1 and can generate a Grad-CAM overlay for its predicted class.
+A PyTorch CNN classifies GFP or mCherry fluorescence photos from BR5486 (class 0) and BR6563 (class 1). Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using gaps in the capture times to infer Petri dish changes. [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
 
-The study compares BR5486 (class 0) and BR6563 (class 1) in GFP and mCherry fluorescence images. Download and extract the image release in the repository root to use the commands below. [Dataset and source folders](dataset/README.md) · [Study results](reports/README.md)
+## Reproduce the grouped evaluation
 
-## Train
-
-Install from the repository root in a Python 3.10+ environment. Supply a folder of original images for each class. To pool folders for one class, repeat its flag. The loader reads PNG, JPEG, TIFF and BMP files directly inside each folder.
+Install the package and extract the image release in the repository root. The following commands run all folds for each channel.
 
 ```sh
 python -m pip install .
-sirs-tau train --class-0 data/mcherry/BR5486/original --class-1 data/mcherry/BR6563/original --out runs/mcherry-original
+sirs-tau cross-validate --channel gfp --out runs/grouped-gfp
+sirs-tau cross-validate --channel mcherry --out runs/grouped-mcherry
 ```
 
-The default is 20 epochs, batch size 8, Adam with a learning rate of 0.001, and seed 42. CUDA is selected when available. Use `--device cpu` to run on the CPU. Each training or scoring command takes a new output directory.
+Each fold withholds every original from one group and trains a fresh CNN on the other groups. Only training originals generate rotated and reflected views. The held-out photos are scored once at the end of 20 fixed epochs. The default batch size is 8, Adam learning rate is 0.001, and seed is 42. The image loader converts each photo to 256 × 256 grayscale, rescales its intensity to [−1, 1], and computes lightness attention per image. The 60 supplied grayscale derivatives and historical train/test copies are excluded.
 
-Training splits originals within each class, assigning 75% (rounded down) to training and the remainder to validation. Each training original contributes eight rotations and reflections. Each validation original contributes one image. The loader converts images to 256 × 256 grayscale and scales intensities to [−1, 1]. Lightness attention rescales each image independently and assigns zero attention to constant images.
+The output contains each fold’s training loss, predictions and counts. The `summary/` directory contains all out-of-fold predictions, a confusion matrix, pooled image accuracy and ROC AUC, mean within-group accuracy, and group-level metrics obtained by averaging the class-1 probabilities within each held-out group. A tie at 0.5 predicts class 0. Each group contains one strain, so ROC AUC is defined only after pooling groups of both strains. Repeating the same command resumes completed folds. Supply `--manifest` to use a corrected image-to-dish mapping or `--device cpu` for CPU training.
 
-The run directory contains the split manifest, per-epoch losses and metrics, learning curves, and the weights with the lowest validation loss. Validation predictions, the confusion matrix and `metrics.json` use that saved checkpoint. Accuracy and ROC AUC are fractions from 0 to 1. Loss is mean cross-entropy per image.
+## Fit a model and score new images
 
-## Evaluate, predict and compare
-
-To reproduce validation, pass the same class folders in the same order along with the saved split. To evaluate a separately collected labeled cohort, supply its folders and omit `--split`.
+Use `train` to fit a deployment checkpoint on all originals supplied for one channel. Reserve separately collected dishes for external evaluation. Repeat a class flag to include another folder.
 
 ```sh
-sirs-tau evaluate --class-0 data/mcherry/BR5486/original --class-1 data/mcherry/BR6563/original --split runs/mcherry-original/split.csv --weights runs/mcherry-original/best.pth --grad-cam --out results/mcherry-validation
-sirs-tau predict --images data/unlabeled --weights runs/mcherry-original/best.pth --grad-cam --out results/unlabeled
-sirs-tau compare runs/gfp-original runs/mcherry-original --out results/channel-comparison.png
+sirs-tau train --class-0 data/gfp/BR5486/original --class-1 data/gfp/BR6563/original --out runs/gfp-all
+sirs-tau predict --images data/unlabeled --weights runs/gfp-all/final.pth --grad-cam --out results/unlabeled
+sirs-tau evaluate --class-0 external/BR5486 --class-1 external/BR6563 --weights runs/gfp-all/final.pth --out results/external
 ```
 
-Predictions include the source filename, folder index, predicted class and class-1 probability. Grad-CAM uses the final convolutional features and predicted-class logit. Its CSV column `fraction_above_half` gives the fraction of pixels above 0.5 on the image’s normalized heatmap. Bright overlays describe model sensitivity in that image. They do not measure tau concentration.
-
-The packaged model accepts plain weight dictionaries from the source ShuffleNet-style architecture. The original implementation computed the lightness range across an entire batch. This package computes it per image, so historical multi-image batch predictions can differ. An image-level split can also place images of the same specimen or acquisition on both sides. For a specimen-level test, reserve separate specimens before supplying the training and external evaluation folders.
+Prediction CSVs contain the source filename, predicted class and class-1 probability. Optional Grad-CAM overlays show where the predicted class is sensitive to the last convolutional features. The model accepts state dictionaries from the source ShuffleNet-style architecture. Per-image attention can yield different predictions from the original batch-dependent implementation.
 
 ## Tests
 

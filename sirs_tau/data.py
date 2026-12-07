@@ -1,6 +1,5 @@
-"""Original-image splits, grayscale preprocessing and training-only augmentation."""
+"""Grayscale preprocessing and training-only augmentation."""
 
-import random
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -46,22 +45,6 @@ def labeled_samples(class0, class1):
             "An image was supplied more than once. Check the class directories."
         )
     return samples
-
-
-def split_samples(samples, seed):
-    rng = random.Random(seed)
-    training, validation = [], []
-    for label in (0, 1):
-        cohort = [sample for sample in samples if sample.label == label]
-        if len(cohort) < 2:
-            raise ValueError(
-                f"Class {label} requires at least two original images to split."
-            )
-        rng.shuffle(cohort)
-        cut = int(0.75 * len(cohort))
-        training.extend(cohort[:cut])
-        validation.extend(cohort[cut:])
-    return training, validation
 
 
 def prepare_view(path, view):
