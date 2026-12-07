@@ -1,5 +1,20 @@
 # Historical validation results
 
+## Poster evaluation
+
+At epoch 10 the GFP model classified **42 of 46 images correctly (91.30%)**. Its validation loss was 0.1507 and its ROC AUC was 1.000. The confusion matrix gives **100% sensitivity** for BR6563 and **80.95% specificity** for BR5486.
+
+| Actual strain | Predicted BR5486 | Predicted BR6563 |
+| --- | ---: | ---: |
+| BR5486 (anti-aggregation) | 17 | 4 |
+| BR6563 (pro-aggregation) | 0 | 25 |
+
+The poster’s mCherry table selects epoch 1, with validation loss 2.302, accuracy 55.56% and ROC AUC 0.242. The poster and notebook training log contain distinct GFP training curves. Historical metrics describe photo-level validation. [Acquisition design and image counts](../dataset/README.md)
+
+Metrics from Anthony Mui, *The Effect of Tau Aggregation on Microtubule Regulation in Muscle Tissue*, Results, p. 1.
+
+## Notebook training logs
+
 Training ran for 20 epochs. After each epoch, the training loop evaluated the validation loader and saved the weights whenever validation loss reached a new minimum.
 
 | Channel | Epoch with lowest validation loss | Validation loss | Photo accuracy | ROC AUC |

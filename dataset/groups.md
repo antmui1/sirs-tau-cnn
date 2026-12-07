@@ -17,7 +17,9 @@ On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos
 | BR6563-20250502-2007 | 2025-05-02 | 09:10–09:13 | 2007–2016 | 0 | 10 |
 | BR6563-20250505-2017 | 2025-05-05 | 08:52–09:10 | 2017–2045 | 0 | 29 |
 
-There are eight shared acquisition sessions. Five include GFP (181 originals) and eight include mCherry (259 originals). Each channel model holds out every photo from one session at a time. This is leave-one-session-out validation. Without physical IDs, a dish reused across sessions could still cross a fold boundary.
+The February design had nine physical dishes across the two strains. The filenames identify camera frames and times and omit the plate ID. The 40 GFP photos on February 24 are consistent with two dishes of 20. Both stay in the same holdout because their exact boundary is unknown.
+
+There are eight shared acquisition sessions across February and May. Five include GFP (181 originals) and eight include mCherry (259 originals). Each channel model holds out every photo from one session at a time. This is leave-one-session-out validation. Without physical IDs, a dish reused across sessions could still cross a fold boundary.
 
 Run `python dataset/build_folds.py` to reproduce the manifest. Supply verified physical dish IDs in the `group_id` column to run leave-one-dish-out validation using the same command. [Per-image fold assignments](folds.csv)
 

@@ -1,6 +1,6 @@
 # SIRS tau fluorescence classifier
 
-A PyTorch CNN classifies GFP or mCherry fluorescence photos from BR5486 (class 0) and BR6563 (class 1). Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using capture times from both channels to group photos that may share a dish. [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
+A PyTorch CNN classifies pharyngeal fluorescence images from two *C. elegans* strains. BR5486 is the anti-aggregation strain (class 0) and BR6563 is the pro-aggregation strain (class 1). The inputs are GFP or mCherry images, and the output is the probability of class 1. Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using capture times from both channels to group photos that may share a dish. [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
 
 ## Reproduce the grouped evaluation
 

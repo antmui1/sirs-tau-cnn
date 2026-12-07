@@ -13,7 +13,19 @@ The dataset release contains 500 images from eight source folders. Download the 
 | `data/mcherry/BR6563/new/` | 39 | [Original folder](https://drive.google.com/drive/folders/1-kZSLdzRQSxkvq4KLx43OKShUfRNl2BZ) |
 | `data/mcherry/BR6563/original/` | 100 | [Original folder](https://drive.google.com/drive/folders/1xoRKBwRVvLXSBVTKUHGfyf9GiRLFlCMT) |
 
-BR5486 maps to class 0 and BR6563 to class 1 in these runs. The original GFP acquisition contains 181 images. The original mCherry acquisition contains 180, and the later mCherry acquisition contains 79. The 60 grayscale derivatives are archived separately. Each derivative folder contains BR6563 images only. The training runs use original images and perform the grayscale conversion in memory.
+## Acquisition counts
+
+The original study imaged four BR5486 dishes and five BR6563 dishes, with 20 photos per dish in each channel. That design gives 80 BR5486 and 100 BR6563 photos per channel. The image inventory and the evaluation cohort are as follows.
+
+| Channel and acquisition | BR5486, class 0 | BR6563, class 1 | Originals |
+| --- | ---: | ---: | ---: |
+| GFP, February | 81 | 100 | 181 |
+| mCherry, February | 80 | 100 | 180 |
+| mCherry, May | 40 | 39 | 79 |
+
+The February GFP folder has one more BR5486 original than the design count. All 81 files have distinct checksums and enter the GFP analysis. The mCherry analysis pools 180 February originals with 79 May originals. The 60 grayscale derivatives are archived separately. Training converts each original to grayscale in memory. [Per-file inventory](manifest.csv) · [Session assignments](groups.md)
+
+Study design from Anthony Mui, *The Effect of Tau Aggregation on Microtubule Regulation in Muscle Tissue*, Results, p. 1.
 
 Archive size: 631,389,853 bytes. SHA-256: `09e41efb0162dca41ff53c0c65981a499f9506b719138114e7ba65878dfb019e`. Every image file was decoded and verified before archiving. The manifest records its folder of origin, source ID, relative path, dimensions, byte count and SHA-256 digest. [Image manifest](manifest.csv)
 
