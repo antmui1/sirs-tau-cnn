@@ -4,9 +4,21 @@ This PyTorch convolutional neural network (CNN) predicts the *C. elegans* strain
 
 ## Project history
 
-Anthony Mui wrote the original tau CNN code in a Jupyter notebook from January through March 2025. In December 2026, Codex converted the notebook into this Git repository and Python package. The package includes command-line training, checkpoint scoring, Grad-CAM heatmaps, and evaluation by acquisition session.
+Anthony Mui wrote the original classifier in a Jupyter notebook. He later used Codex to convert the notebook into this repository and evaluate how well the classifier identifies strains in photos from a different imaging session.
 
-## Results on reserved sessions
+| Period | Work |
+| --- | --- |
+| January–March 2025 | Mui developed the fluorescence CNN, photo-level validation, and Grad-CAM analysis. |
+| December 2026 conversion | Mui used Codex to package the model, normalize attention per image, and make training and scoring available from the command line. |
+| December 2026 follow-up | Mui reconstructed acquisition sessions and evaluated each fluorescence channel on complete held-out sessions. |
+
+The provenance guide maps notebook cells to the current source files and explains the changes to attention, checkpoint selection, and validation. [Research and code history](docs/provenance.md)
+
+## Original photo-level results
+
+The historical GFP poster result was 42/46 correct (91.30%) at epoch 10. The GFP notebook log reached 95.00% at its minimum validation loss, at epoch 20. The mCherry log recorded 55.56% at epoch 1. [Poster and notebook results](reports/README.md)
+
+## Follow-up results on reserved sessions
 
 Each model trained on other sessions and scored each reserved photo once. The evaluation covers 440 original photos across eight acquisition sessions. Five sessions contain GFP photos. All eight contain mCherry photos.
 
@@ -16,8 +28,6 @@ Each model trained on other sessions and scored each reserved photo once. The ev
 | mCherry | 196/259 | 75.7% | 0.835 | 71.2% | 80.8% | 6/8 |
 
 Sensitivity measures how often the model identifies BR6563 correctly. Specificity measures how often it identifies BR5486 correctly. For the session result, each model averages the BR6563 probabilities across the reserved session. The filename timestamps identify acquisition sessions. One session can contain several physical dishes. [Fold results and predictions](reports/grouped/README.md) · [Session assignments](dataset/groups.md)
-
-The historical GFP poster result was 42/46 correct (91.30%) at epoch 10. The GFP notebook log reached 95.00% at its minimum validation loss, at epoch 20. These historical results use photo-level validation. [Poster and notebook results](reports/README.md)
 
 ## Documentation
 

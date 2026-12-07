@@ -10,7 +10,7 @@ A session is a group of camera frames from one strain. One session can span chan
 4. Start a new session when the strain changes, the date changes, or the pause reaches 30 minutes.
 5. Assign each photo its session ID. The ID contains the strain, the date, and the first camera number in the session.
 
-To regenerate the released assignments, run `python dataset/build_folds.py` from the repository root. This script reads `dataset/manifest.csv` and writes `dataset/folds.csv`. [Grouping code](build_folds.py) · [Per-image assignments](folds.csv)
+To regenerate the released assignments, run `sirs-tau build-folds` from the repository root. This command reads `dataset/manifest.csv` and writes `dataset/folds.csv`. [Grouping code](../sirs_tau/sessions.py) · [Per-image assignments](folds.csv)
 
 ## Capture times
 

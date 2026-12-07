@@ -4,6 +4,7 @@ Use `sirs-tau COMMAND --help` to list the options for one command. Replace `COMM
 
 | Command | Input | Main output |
 | --- | --- | --- |
+| `build-folds` | Image manifest with paths and checksums | CSV of acquisition-session assignments for cross-validation |
 | `cross-validate` | One channel, original images, and a fold manifest | One prediction per reserved photo and metrics across folds |
 | `train` | At least one image directory per strain | A checkpoint named `final.pth` |
 | `predict` | A checkpoint and one directory of unlabeled images | `predictions.csv` |
@@ -11,6 +12,8 @@ Use `sirs-tau COMMAND --help` to list the options for one command. Replace `COMM
 | `compare` | Two or more directories with compatible validation histories | A PNG with validation curves |
 
 You can also run the same commands with `python -m sirs_tau` in the installed environment.
+
+To rebuild session assignments, run `sirs-tau build-folds --manifest dataset/manifest.csv --out dataset/folds.csv`. These are the defaults when you run the command from the repository root. Use your own paths to process another copy of the manifest. The command replaces its destination after it builds the complete table. [Session rules](../dataset/groups.md)
 
 ## Options
 

@@ -12,7 +12,7 @@ The package has two paths from images to predictions. Cross-validation fits one 
 | [CNN](../sirs_tau/model.py) | Apply brightness weights, extract features with ShuffleNet blocks, and compute two class scores. |
 | [Model workflows](../sirs_tau/workflow.py) | Fit models, save weights, score images, calculate metrics, and draw plots and heatmaps. |
 | [Cross-validation](../sirs_tau/cross_validation.py) | Check the manifest, construct folds, resume completed folds, and combine predictions. |
-| [Session assignment script](../dataset/build_folds.py) | Generate the fold manifest from camera numbers, timestamps, and strain labels. |
+| [Session assignments](../sirs_tau/sessions.py) | Generate the fold manifest from camera numbers, timestamps, and strain labels for the follow-up evaluation. |
 
 ## Prepare an image
 
