@@ -1,22 +1,20 @@
-"""Rebuild the published acquisition groups using capture times in the original filenames."""
+"""Rebuild acquisition sessions using the camera clock across both fluorescence channels."""
 
 import csv
 from datetime import datetime, timedelta
-from itertools import groupby
 from pathlib import Path
 
 BASE = Path(__file__).resolve().parent
-MIN_PAUSE = timedelta(minutes=5)
+MIN_PAUSE = timedelta(minutes=30)
 LABELS = {"BR5486": 0, "BR6563": 1}
 
 
 def capture(row):
     path = Path(row["path"])
-    channel, strain, _ = path.parts[:-1]
     _, number, date, time = path.stem.split("_")
-    # The camera encodes local wall time only.
+    # The camera records local wall time to the minute.
     stamp = datetime.strptime(date + time, "%m%d%Y%H%M")  # noqa: DTZ007
-    return channel, strain, stamp, int(number)
+    return stamp, int(number)
 
 
 def build(rows):
@@ -24,28 +22,27 @@ def build(rows):
         row for row in rows if Path(row["path"]).parent.name in {"original", "new"}
     ]
     records = []
-    for _, cohort in groupby(
-        sorted(originals, key=capture), key=lambda r: capture(r)[:2]
-    ):
-        previous = None
-        for row in cohort:
-            channel, strain, stamp, camera = capture(row)
-            if (
-                previous is None
-                or stamp.date() != previous.date()
-                or stamp - previous >= MIN_PAUSE
-            ):
-                group = f"{channel}-{strain}-{stamp:%Y%m%d}-{camera}"
-            records.append(
-                {
-                    "channel": channel,
-                    "label": LABELS[strain],
-                    "group_id": group,
-                    "path": row["path"],
-                    "sha256": row["sha256"],
-                }
-            )
-            previous = stamp
+    previous_time, previous_strain = None, None
+    for row in sorted(originals, key=capture):
+        channel, strain, _, _ = Path(row["path"]).parts
+        stamp, camera = capture(row)
+        if (
+            previous_time is None
+            or strain != previous_strain
+            or stamp.date() != previous_time.date()
+            or stamp - previous_time >= MIN_PAUSE
+        ):
+            group = f"{strain}-{stamp:%Y%m%d}-{camera}"
+        records.append(
+            {
+                "channel": channel,
+                "label": LABELS[strain],
+                "group_id": group,
+                "path": row["path"],
+                "sha256": row["sha256"],
+            }
+        )
+        previous_time, previous_strain = stamp, strain
     return records
 
 

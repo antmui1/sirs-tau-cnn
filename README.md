@@ -1,6 +1,6 @@
 # SIRS tau fluorescence classifier
 
-A PyTorch CNN classifies GFP or mCherry fluorescence photos from BR5486 (class 0) and BR6563 (class 1). Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using gaps in the capture times to infer Petri dish changes. [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
+A PyTorch CNN classifies GFP or mCherry fluorescence photos from BR5486 (class 0) and BR6563 (class 1). Each channel has its own model. The study estimates how the classifier performs on a held-out acquisition group, using capture times from both channels to group photos that may share a dish. [Acquisition times and fold assignments](dataset/groups.md) · [Dataset download](dataset/README.md) · [Study reports](reports/README.md)
 
 ## Reproduce the grouped evaluation
 
@@ -8,11 +8,11 @@ Install the package and extract the image release in the repository root. The fo
 
 ```sh
 python -m pip install .
-sirs-tau cross-validate --channel gfp --out runs/grouped-gfp
-sirs-tau cross-validate --channel mcherry --out runs/grouped-mcherry
+sirs-tau cross-validate --channel gfp --out runs/session-gfp
+sirs-tau cross-validate --channel mcherry --out runs/session-mcherry
 ```
 
-Each fold withholds every original from one group and trains a fresh CNN on the other groups. Only training originals generate rotated and reflected views. The held-out photos are scored once at the end of 20 fixed epochs. The default batch size is 8, Adam learning rate is 0.001, and seed is 42. The image loader converts each photo to 256 × 256 grayscale, rescales its intensity to [−1, 1], and computes lightness attention per image. The 60 supplied grayscale derivatives and historical train/test copies are excluded.
+Each fold withholds every original of the selected channel from one acquisition session and trains a fresh CNN on the other groups. Only training originals generate rotated and reflected views. The held-out photos are scored once at the end of 20 fixed epochs. The default batch size is 8, Adam learning rate is 0.001, and seed is 42. The image loader converts each photo to 256 × 256 grayscale, rescales its intensity to [−1, 1], and computes lightness attention per image. The 60 supplied grayscale derivatives and historical train/test copies are excluded.
 
 The output contains each fold’s training loss, predictions and counts. The `summary/` directory contains all out-of-fold predictions, a confusion matrix, pooled image accuracy and ROC AUC, mean within-group accuracy, and group-level metrics obtained by averaging the class-1 probabilities within each held-out group. A tie at 0.5 predicts class 0. Each group contains one strain, so ROC AUC is defined only after pooling groups of both strains. Repeating the same command resumes completed folds. Supply `--manifest` to use a corrected image-to-dish mapping or `--device cpu` for CPU training.
 

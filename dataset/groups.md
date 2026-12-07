@@ -1,36 +1,25 @@
-# Reconstructing the sample groups
+# Reconstructing acquisition sessions
 
-The filenames record the camera sequence and the capture time to the minute. The collection record describes roughly 20 photos per dish. A physical dish ID is unavailable. Each fold therefore holds out one inferred acquisition group within a strain and fluorescence channel. If a dish was re-imaged after a long pause, it could appear in more than one group. Short pauses can also merge two dishes into one group.
+The filenames give a camera number and local capture time to the minute. A dish usually contributed about 20 photos, but physical dish IDs were not recorded in the files. To keep a potentially shared dish on one side of a fold, pool both channels into a single camera timeline. Start a session on a strain change, a date change, or a pause of at least 30 minutes. A channel switch alone never starts a new session. A session can include multiple dishes.
 
-Within each strain and channel, sort the original photos by capture time and camera number. Start a new group on a new date or when adjacent photos are at least five minutes apart. In consecutive same-channel and same-strain acquisitions on the same day, 409 of 422 intervals were zero or one minute, seven were two minutes, three were three minutes, and the remaining three were five or eight minutes. Five minutes is the first interval above the observed two-to-three-minute pauses. Gaps measured within a channel can include time spent imaging the other channel. Each model trains on only one channel.
+This cutoff comes from the acquisition times. Across the 433 adjacent same-day, same-strain pairs in the combined timeline, 432 gaps were ten minutes or less. The remaining gap was 70 minutes, on February 25 between 10:07 and 11:17. Every cutoff from 11 through 70 whole minutes produces identical session memberships. The session assignments do not depend on how often the filters alternated or on model performance.
 
-This rule keeps the continuous 41-image GFP sequence together. The 40-image GFP sequence on February 24 has a five-minute break between frames 1645 and 1646, producing groups of 32 and 8. The two class-1 Drive folders have exactly this same boundary. The May BR5486 sequence has a three-minute pause after 20 images and stays together under the five-minute rule. The 39 May BR6563 photos separate into 10, 10 and 19 across a three-day break and a five-minute pause.
+On February 24 the sequence contains 20 mCherry photos followed by 40 GFP photos. The five-minute pause after the 32nd GFP photo gives no reliable boundary for two 20-photo dishes. Keeping all 40 GFP photos in the same holdout also works if the true boundary fell after photo 20. On February 25 the first session contains 20 GFP, 40 mCherry and 41 GFP photos in that order. All three runs share a session ID.
 
-| Channel | Strain | Date (2025) | Capture times | Camera range | Originals | Gap from preceding group in same channel and strain |
-| --- | --- | --- | --- | --- | ---: | --- |
-| gfp | BR5486 | Feb 25 | 09:15–09:25 | 1654–1675 | 20 | First |
-| gfp | BR5486 | Feb 25 | 09:51–10:07 | 1716–1756 | 41 | 26 min |
-| gfp | BR5486 | Feb 25 | 11:27–11:33 | 1779–1798 | 20 | 80 min |
-| gfp | BR6563 | Feb 24 | 09:50–10:05 | 1613–1645 | 32 | First |
-| gfp | BR6563 | Feb 24 | 10:10–10:13 | 1646–1653 | 8 | 5 min |
-| gfp | BR6563 | Feb 26 | 11:00–11:07 | 1840–1859 | 20 | 2927 min |
-| gfp | BR6563 | Feb 26 | 11:23–11:36 | 1880–1899 | 20 | 16 min |
-| gfp | BR6563 | Feb 27 | 09:36–09:43 | 1920–1939 | 20 | 1320 min |
-| mcherry | BR5486 | Feb 25 | 09:26–09:33 | 1676–1695 | 20 | First |
-| mcherry | BR5486 | Feb 25 | 09:41–09:50 | 1696–1715 | 20 | 8 min |
-| mcherry | BR5486 | Feb 25 | 11:17–11:26 | 1758–1778 | 20 | 87 min |
-| mcherry | BR5486 | Feb 25 | 11:43–11:48 | 1799–1818 | 20 | 17 min |
-| mcherry | BR5486 | May 02 | 08:42–09:06 | 1967–2006 | 40 | 94854 min |
-| mcherry | BR6563 | Feb 24 | 09:33–09:41 | 1592–1611 | 20 | First |
-| mcherry | BR6563 | Feb 26 | 10:47–10:58 | 1820–1839 | 20 | 2946 min |
-| mcherry | BR6563 | Feb 26 | 11:07–11:14 | 1860–1879 | 20 | 9 min |
-| mcherry | BR6563 | Feb 27 | 09:25–09:33 | 1900–1919 | 20 | 1331 min |
-| mcherry | BR6563 | Feb 27 | 09:44–09:50 | 1940–1959 | 20 | 11 min |
-| mcherry | BR6563 | May 02 | 09:10–09:13 | 2007–2016 | 10 | 92120 min |
-| mcherry | BR6563 | May 05 | 08:52–08:56 | 2017–2026 | 10 | 4299 min |
-| mcherry | BR6563 | May 05 | 09:01–09:10 | 2027–2045 | 19 | 5 min |
+| Session ID | Date | Capture times | Camera range | GFP | mCherry |
+| --- | --- | --- | --- | ---: | ---: |
+| BR6563-20250224-1592 | 2025-02-24 | 09:33–10:13 | 1592–1653 | 40 | 20 |
+| BR5486-20250225-1654 | 2025-02-25 | 09:15–10:07 | 1654–1756 | 61 | 40 |
+| BR5486-20250225-1758 | 2025-02-25 | 11:17–11:48 | 1758–1818 | 20 | 40 |
+| BR6563-20250226-1820 | 2025-02-26 | 10:47–11:36 | 1820–1899 | 40 | 40 |
+| BR6563-20250227-1900 | 2025-02-27 | 09:25–09:50 | 1900–1959 | 20 | 40 |
+| BR5486-20250502-1967 | 2025-05-02 | 08:42–09:06 | 1967–2006 | 0 | 40 |
+| BR6563-20250502-2007 | 2025-05-02 | 09:10–09:13 | 2007–2016 | 0 | 10 |
+| BR6563-20250505-2017 | 2025-05-05 | 08:52–09:10 | 2017–2045 | 0 | 29 |
 
-Run `python dataset/build_folds.py` to reproduce the fold manifest from the released inventory. To use verified plate IDs later, supply the same manifest format with its `group_id` column replaced by the verified IDs. All captures of a physical dish within a channel should have the same ID, including captures made on different dates. [Per-image fold assignments](folds.csv)
+There are eight shared acquisition sessions. Five include GFP (181 originals) and eight include mCherry (259 originals). Each channel model holds out every photo from one session at a time. This is leave-one-session-out validation. Without physical IDs, a dish reused across sessions could still cross a fold boundary.
+
+Run `python dataset/build_folds.py` to reproduce the manifest. Supply verified physical dish IDs in the `group_id` column to run leave-one-dish-out validation using the same command. [Per-image fold assignments](folds.csv)
 
 ## The additional Drive folders
 
